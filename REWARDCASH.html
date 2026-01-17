@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REWARDCASH | Cyber White Final</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #f8faff;
+            --white: #ffffff;
+            --accent: #00d2ff;
+            --glow: rgba(0, 210, 255, 0.4);
+            --text: #2d3436;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            --glass: rgba(255, 255, 255, 0.85);
+            --danger: #ff7675;
+            --success: #55efc4;
+        }
+
+        * { box-sizing: border-box; transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        body { 
+            margin: 0; font-family: 'Rajdhani', sans-serif; background: var(--bg); color: var(--text); 
+            overflow-x: hidden; min-height: 100vh;
+        }
+
+        /* Signal Loader */
+        #network-loader {
+            position: fixed; inset: 0; background: var(--white); z-index: 10000;
+            display: none; align-items: center; justify-content: center; flex-direction: column;
+        }
+        .signal-bars { display: flex; align-items: flex-end; gap: 4px; height: 30px; margin-bottom: 15px; }
+        .bar { width: 6px; background: #dfe6e9; border-radius: 2px; animation: signal 1s infinite; }
+        .bar:nth-child(2) { height: 40%; animation-delay: 0.1s; }
+        .bar:nth-child(3) { height: 70%; animation-delay: 0.2s; }
+        .bar:nth-child(4) { height: 100%; animation-delay: 0.3s; }
+        @keyframes signal { 0%, 100% { background: #dfe6e9; } 50% { background: var(--accent); } }
+
+        /* Navigation & Sidebar */
+        header { 
+            background: var(--white); padding: 15px 20px; display: flex; 
+            align-items: center; justify-content: space-between; position: sticky; 
+            top: 0; z-index: 1000; box-shadow: var(--shadow);
+        }
+        .sidebar {
+            position: fixed; left: -100%; top: 0; width: 280px; height: 100%;
+            background: var(--white); z-index: 2000; padding: 60px 20px;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.05); transition: 0.4s;
+        }
+        .sidebar.open { left: 0; }
+        .nav-item { 
+            padding: 15px; display: flex; align-items: center; gap: 15px;
+            text-decoration: none; color: var(--text); font-weight: 600; border-radius: 10px; cursor: pointer;
+        }
+        .nav-item:hover { background: rgba(0, 210, 255, 0.1); color: var(--accent); }
+
+        /* UI Elements */
+        .page { display: none; padding: 20px; max-width: 500px; margin: auto; animation: fadeIn 0.5s ease; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card {
+            background: var(--white); border-radius: 20px; padding: 20px;
+            box-shadow: var(--shadow); border: 1px solid rgba(0, 210, 255, 0.1);
+            margin-bottom: 20px; position: relative;
+        }
+        
+        .sticker { font-size: 2.5rem; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+        .btn {
+            background: var(--white); border: 2px solid var(--accent); color: var(--text);
+            padding: 12px 15px; border-radius: 12px; font-weight: bold; cursor: pointer;
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+            text-transform: uppercase; font-family: 'Orbitron', sans-serif; font-size: 0.75rem;
+        }
+        .btn:hover { background: var(--accent); color: white; box-shadow: 0 0 20px var(--glow); transform: scale(1.02); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+        .btn.sm { padding: 6px 10px; width: auto; font-size: 0.6rem; }
+        .btn.danger { border-color: var(--danger); color: var(--danger); }
+        .btn.danger:hover { background: var(--danger); }
+
+        input {
+            width: 100%; padding: 12px; margin: 10px 0; border-radius: 10px;
+            border: 1px solid #eee; background: #fbfcfe; font-family: inherit;
+        }
+
+        .list-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem; }
+        
+        .modal { 
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); 
+            display: none; align-items: center; justify-content: center; z-index: 3000;
+        }
+        .modal-content { background: white; padding: 30px; border-radius: 25px; width: 90%; max-width: 400px; position: relative; }
+        .x-btn { position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: 1.5rem; color: #999; }
+    </style>
+</head>
+<body>
+
+    <div id="network-loader">
+        <div class="signal-bars">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <p id="loader-status" style="font-weight: bold; color: var(--accent);">Synchronizing...</p>
+    </div>
+
+    <div id="page-landing" class="page active">
+        <div style="text-align: center; padding: 40px 0;">
+            <div class="sticker">💎</div>
+            <h1 style="font-family: 'Orbitron';">REWARD<span style="color:var(--accent)">CASH</span></h1>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn" onclick="openModal('modal-signup')">Sign Up</button>
+                <button class="btn" onclick="openModal('modal-login')">Log In</button>
+            </div>
+        </div>
+        <div class="glass-card">
+            <h3><i class="fas fa-globe"></i> GLOBAL STATS</h3>
+            <div class="list-row"><span>Total Users</span><b id="gs-users">0</b></div>
+            <div class="list-row"><span>Total Paid</span><b id="gs-paid">₱0.00</b></div>
+            <div class="list-row"><span>Total Pending</span><b id="gs-pending">₱0.00</b></div>
+        </div>
+    </div>
+
+    <div id="page-user" class="page">
+        <header>
+            <i class="fas fa-bars" id="menu-btn" onclick="toggleSidebar('sidebar')" style="font-size:1.5rem; cursor:pointer"></i>
+            <button class="btn" id="back-btn" onclick="navigateUser('dash')" style="display:none; width:auto; padding: 5px 15px;">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+            <div style="font-weight:bold; font-family:'Orbitron';">REWARDCASH</div>
+            <div class="sticker" style="font-size: 1.2rem;">🚀</div>
+        </header>
+
+        <div id="sidebar" class="sidebar">
+            <div class="nav-item" onclick="navigateUser('dash')"><i class="fas fa-home"></i> Dashboard</div>
+            <div class="nav-item" onclick="navigateUser('task')"><i class="fas fa-tasks"></i> Task</div>
+            <div class="nav-item" onclick="navigateUser('withdraw')"><i class="fas fa-wallet"></i> Withdraw</div>
+            <div class="nav-item" onclick="navigateUser('invite')"><i class="fas fa-user-plus"></i> Invite</div>
+            <a id="u-link-fb" class="nav-item" target="_blank"><i class="fab fa-facebook"></i> Facebook</a>
+            <a id="u-link-tg" class="nav-item" target="_blank"><i class="fab fa-telegram"></i> Telegram</a>
+            <div class="nav-item" onclick="logout()" style="color:red; margin-top:20px;"><i class="fas fa-power-off"></i> Logout</div>
+        </div>
+
+        <div id="view-dash" class="user-view">
+            <div class="glass-card" style="text-align:center;">
+                <div class="sticker">👤</div>
+                <h2 id="u-display-name">Username</h2>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div class="glass-card" style="margin:0; background:#f9f9f9;">
+                        <small>Balance</small><br><strong id="u-balance">₱0.00</strong>
+                    </div>
+                    <div class="glass-card" style="margin:0; background:#f9f9f9;">
+                        <small>Paid Out</small><br><strong id="u-totalpaid">₱0.00</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-task" class="user-view" style="display:none;">
+            <div class="glass-card"><button class="btn" id="btn-daily" onclick="claimDaily()">Daily Login (₱0.02)</button><p id="cd-daily" style="text-align:center; font-size:0.7rem;"></p></div>
+            <div class="glass-card"><button class="btn" id="btn-bonus" onclick="claimBonus()">Bonus Button (₱0.02)</button><p id="cd-bonus" style="text-align:center; font-size:0.7rem;"></p></div>
+            <div class="glass-card"><button class="btn" id="btn-ads" onclick="watchAds()">Watch Ads (₱0.15)</button><p id="cd-ads" style="text-align:center; font-size:0.7rem;"></p></div>
+            <div class="glass-card"><button class="btn" id="btn-game" onclick="openGame()">Math Game (₱0.05)</button><p id="cd-game" style="text-align:center; font-size:0.7rem;"></p></div>
+        </div>
+
+        <div id="view-withdraw" class="user-view" style="display:none;">
+            <div class="glass-card">
+                <h3>Request</h3>
+                <input type="number" id="wd-amt" placeholder="Amount">
+                <input type="text" id="wd-num" placeholder="GCash Number">
+                <input type="text" id="wd-name" placeholder="GCash Name">
+                <button class="btn" onclick="submitWithdraw()">Submit</button>
+            </div>
+            <div class="glass-card"><h3>History</h3><div id="wd-list-user"></div></div>
+        </div>
+
+        <div id="view-invite" class="user-view" style="display:none;">
+            <div class="glass-card" style="text-align:center;">
+                <div class="sticker">🤝</div>
+                <p>Earn ₱0.10 Per Invite</p>
+                <div id="ref-link" style="background:#eee; padding:10px; border-radius:10px; font-size:0.7rem; word-break:break-all;"></div>
+                <button class="btn" style="margin-top:10px;" onclick="copyRef()">Copy Link</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-admin" class="page">
+        <header>
+            <i class="fas fa-bars" onclick="toggleSidebar('sidebar-admin')" style="font-size:1.5rem; cursor:pointer"></i>
+            <div style="font-weight:bold; color:red;">ADMIN SYSTEM</div>
+            <div class="sticker" style="font-size:1.2rem;">🛡️</div>
+        </header>
+
+        <div id="sidebar-admin" class="sidebar">
+            <div class="nav-item" onclick="admNavigate('dash')">Dashboard</div>
+            <div class="nav-item" onclick="admNavigate('users')">User Management</div>
+            <div class="nav-item" onclick="admNavigate('withdraws')">Withdrawal Requests</div>
+            <div class="nav-item" onclick="admNavigate('links')">System Settings</div>
+            <div class="nav-item" onclick="logout()" style="color:red">Logout</div>
+        </div>
+
+        <div id="adm-dash" class="adm-view">
+            <div class="glass-card">
+                <div class="list-row"><span>Total Users</span><b id="a-users">0</b></div>
+                <div class="list-row"><span>Total Paid</span><b id="a-paid">0</b></div>
+                <div class="list-row"><span>Total Pending</span><b id="a-pending">0</b></div>
+            </div>
+        </div>
+
+        <div id="adm-users" class="adm-view" style="display:none;">
+            <input type="text" id="user-search" placeholder="Search Username..." onkeyup="renderAdmUsers()">
+            <div id="user-list-adm"></div>
+        </div>
+
+        <div id="adm-withdraws" class="adm-view" style="display:none;">
+            <div id="wd-list-adm"></div>
+        </div>
+
+        <div id="adm-links" class="adm-view" style="display:none;">
+            <div class="glass-card">
+                <label>Facebook Link</label><input type="text" id="set-fb">
+                <label>Telegram Link</label><input type="text" id="set-tg">
+                <button class="btn" onclick="saveLinks()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-signup" class="modal"><div class="modal-content">
+        <div class="x-btn" onclick="closeModal('modal-signup')">&times;</div>
+        <h3>SIGN UP</h3>
+        <input type="text" id="su-user" placeholder="Username">
+        <input type="email" id="su-email" placeholder="Email">
+        <input type="password" id="su-pass" placeholder="Password">
+        <button class="btn" onclick="handleAuth('signup')">Create Account</button>
+    </div></div>
+
+    <div id="modal-login" class="modal"><div class="modal-content">
+        <div class="x-btn" onclick="closeModal('modal-login')">&times;</div>
+        <h3>LOG IN</h3>
+        <input type="text" id="li-user" placeholder="User / Email">
+        <input type="password" id="li-pass" placeholder="Password">
+        <button class="btn" onclick="handleAuth('login')">Login</button>
+    </div></div>
+
+    <div id="modal-game" class="modal"><div class="modal-content" style="text-align:center;">
+        <h3>SOLVE TO EARN</h3>
+        <h1 id="game-q" style="color:var(--accent);">0 + 0</h1>
+        <input type="number" id="game-a" placeholder="Result">
+        <button class="btn" onclick="submitGame()">Claim Reward</button>
+    </div></div>
+
+    <script>
+        /* DATABASE */
+        let db = JSON.parse(localStorage.getItem('rc_v3_db')) || {
+            users: [],
+            withdrawals: [],
+            links: { fb: '#', tg: '#' },
+            totalPaid: 0
+        };
+
+        let activeUser = null;
+        let adStep = 0;
+        let gameAns = 0;
+
+        function saveDB() {
+            localStorage.setItem('rc_v3_db', JSON.stringify(db));
+            updateStats();
+        }
+
+        /* UTILS */
+        function simulateSignal(cb) {
+            document.getElementById('network-loader').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('network-loader').style.display = 'none';
+                cb();
+            }, Math.random() * 1500 + 300);
+        }
+
+        function toggleSidebar(id) { document.getElementById(id).classList.toggle('open'); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        /* NAVIGATION */
+        function navigateUser(view) {
+            simulateSignal(() => {
+                document.querySelectorAll('.user-view').forEach(v => v.style.display = 'none');
+                document.getElementById('view-' + view).style.display = 'block';
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('menu-btn').style.display = view === 'dash' ? 'block' : 'none';
+                document.getElementById('back-btn').style.display = view === 'dash' ? 'none' : 'flex';
+                if(view === 'withdraw') renderUserWds();
+                if(view === 'invite') document.getElementById('ref-link').innerText = `https://rewardcash.net/ref?id=${activeUser.username}`;
+            });
+        }
+
+        function admNavigate(view) {
+            simulateSignal(() => {
+                document.querySelectorAll('.adm-view').forEach(v => v.style.display = 'none');
+                document.getElementById('adm-' + view).style.display = 'block';
+                document.getElementById('sidebar-admin').classList.remove('open');
+                if(view === 'users') renderAdmUsers();
+                if(view === 'withdraws') renderAdmWds();
+                if(view === 'links') {
+                    document.getElementById('set-fb').value = db.links.fb;
+                    document.getElementById('set-tg').value = db.links.tg;
+                }
+            });
+        }
+
+        /* AUTH */
+        function handleAuth(type) {
+            simulateSignal(() => {
+                const u = document.getElementById(type === 'login' ? 'li-user' : 'su-user').value;
+                const p = document.getElementById(type === 'login' ? 'li-pass' : 'su-pass').value;
+
+                if(type === 'login') {
+                    if(u === 'lim' && p === 'lim123') {
+                        document.getElementById('page-landing').style.display = 'none';
+                        document.getElementById('page-admin').style.display = 'block';
+                        admNavigate('dash');
+                    } else {
+                        const user = db.users.find(x => (x.username === u || x.email === u) && x.password === p);
+                        if(user) {
+                            if(user.banned) return alert("Account Banned!");
+                            activeUser = user;
+                            document.getElementById('page-landing').style.display = 'none';
+                            document.getElementById('page-user').style.display = 'block';
+                            updateUserUI();
+                            startTimers();
+                        } else alert("Invalid Login");
+                    }
+                    closeModal('modal-login');
+                } else {
+                    if(db.users.find(x => x.username === u)) return alert("User exists");
+                    db.users.push({
+                        username: u, email: document.getElementById('su-email').value,
+                        password: p, balance: 0, paid: 0, banned: false,
+                        timers: { daily: 0, bonus: 0, ads: 0, game: 0 }
+                    });
+                    saveDB(); alert("Account Created!");
+                    closeModal('modal-signup');
+                }
+            });
+        }
+
+        /* TASKS */
+        function updateUserUI() {
+            document.getElementById('u-display-name').innerText = activeUser.username;
+            document.getElementById('u-balance').innerText = `₱${activeUser.balance.toFixed(2)}`;
+            document.getElementById('u-totalpaid').innerText = `₱${activeUser.paid.toFixed(2)}`;
+            document.getElementById('u-link-fb').href = db.links.fb;
+            document.getElementById('u-link-tg').href = db.links.tg;
+        }
+
+        function claimDaily() {
+            if(Date.now() < activeUser.timers.daily) return;
+            simulateSignal(() => { activeUser.balance += 0.02; activeUser.timers.daily = Date.now() + 86400000; saveDB(); updateUserUI(); });
+        }
+
+        function claimBonus() {
+            if(Date.now() < activeUser.timers.bonus) return;
+            simulateSignal(() => { activeUser.balance += 0.02; activeUser.timers.bonus = Date.now() + 1800000; saveDB(); updateUserUI(); });
+        }
+
+        function watchAds() {
+            if(Date.now() < activeUser.timers.ads) return;
+            adStep++;
+            simulateSignal(() => {
+                if(adStep >= 5) {
+                    activeUser.balance += 0.15; activeUser.timers.ads = Date.now() + 300000;
+                    adStep = 0; saveDB(); updateUserUI(); alert("Success! +0.15");
+                } else alert(`Ad ${adStep}/5 watched`);
+            });
+        }
+
+        function openGame() {
+            if(Date.now() < activeUser.timers.game) return;
+            const n1 = Math.floor(Math.random() * 500);
+            const n2 = Math.floor(Math.random() * 500);
+            document.getElementById('game-q').innerText = `${n1} + ${n2}`;
+            gameAns = n1 + n2;
+            openModal('modal-game');
+        }
+
+        function submitGame() {
+            const ans = parseInt(document.getElementById('game-a').value);
+            simulateSignal(() => {
+                if(ans === gameAns) {
+                    activeUser.balance += 0.05; activeUser.timers.game = Date.now() + 120000;
+                    saveDB(); updateUserUI(); closeModal('modal-game'); navigateUser('dash');
+                } else alert("Wrong!");
+            });
+        }
+
+        function submitWithdraw() {
+            const amt = parseFloat(document.getElementById('wd-amt').value);
+            const num = document.getElementById('wd-num').value;
+            const name = document.getElementById('wd-name').value;
+            if(amt < 1 || activeUser.balance < amt) return alert("Invalid Amount/Balance");
+            simulateSignal(() => {
+                activeUser.balance -= amt;
+                db.withdrawals.push({ user: activeUser.username, amt, num, name, status: 'Pending', date: new Date().toLocaleDateString() });
+                saveDB(); updateUserUI(); renderUserWds(); alert("Request Sent!");
+            });
+        }
+
+        function renderUserWds() {
+            const list = db.withdrawals.filter(x => x.user === activeUser.username);
+            document.getElementById('wd-list-user').innerHTML = list.reverse().map(w => `
+                <div class="list-row"><span>₱${w.amt}</span><b>${w.status}</b></div>
+            `).join('') || "No history";
+        }
+
+        /* ADMIN COMMANDS */
+        function renderAdmUsers() {
+            const q = document.getElementById('user-search').value.toLowerCase();
+            const filtered = db.users.filter(u => u.username.toLowerCase().includes(q));
+            document.getElementById('user-list-adm').innerHTML = filtered.map(u => `
+                <div class="glass-card">
+                    <b>${u.username}</b> | Balance: ₱${u.balance.toFixed(2)}
+                    <div style="display:flex; gap:5px; margin-top:10px;">
+                        <button class="btn sm" onclick="modifyBalance('${u.username}', 1)">+1</button>
+                        <button class="btn sm" onclick="modifyBalance('${u.username}', -1)">-1</button>
+                        <button class="btn sm danger" onclick="toggleBan('${u.username}')">${u.banned ? 'Unban' : 'Ban'}</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function modifyBalance(name, amount) {
+            const u = db.users.find(x => x.username === name);
+            u.balance += amount;
+            saveDB(); renderAdmUsers();
+        }
+
+        function toggleBan(name) {
+            const u = db.users.find(x => x.username === name);
+            u.banned = !u.banned;
+            saveDB(); renderAdmUsers();
+        }
+
+        function renderAdmWds() {
+            document.getElementById('wd-list-adm').innerHTML = db.withdrawals.map((w, i) => `
+                <div class="glass-card">
+                    <p>User: ${w.user} | ₱${w.amt}</p>
+                    <small>${w.num} | ${w.name}</small>
+                    ${w.status === 'Pending' ? `
+                        <div style="margin-top:10px;">
+                            <button class="btn sm" onclick="processPayment(${i}, 'Paid')">Approve</button>
+                            <button class="btn sm danger" onclick="processPayment(${i}, 'Rejected')">Reject</button>
+                        </div>
+                    ` : `<b style="float:right; color:green">${w.status}</b>`}
+                </div>
+            `).reverse().join('') || "No requests";
+        }
+
+        function processPayment(index, status) {
+            const w = db.withdrawals[index];
+            if(status === 'Paid') {
+                db.totalPaid += w.amt;
+                const u = db.users.find(x => x.username === w.user);
+                if(u) u.paid += w.amt;
+            } else {
+                const u = db.users.find(x => x.username === w.user);
+                if(u) u.balance += w.amt; // Return funds on rejection
+            }
+            w.status = status;
+            saveDB(); renderAdmWds();
+        }
+
+        function saveLinks() {
+            db.links.fb = document.getElementById('set-fb').value;
+            db.links.tg = document.getElementById('set-tg').value;
+            saveDB(); alert("Saved!");
+        }
+
+        /* CORE */
+        function updateStats() {
+            const pending = db.withdrawals.filter(x => x.status === 'Pending').reduce((a, b) => a + b.amt, 0);
+            document.getElementById('gs-users').innerText = db.users.length;
+            document.getElementById('gs-paid').innerText = `₱${db.totalPaid.toFixed(2)}`;
+            document.getElementById('gs-pending').innerText = `₱${pending.toFixed(2)}`;
+            
+            if(document.getElementById('a-users')) {
+                document.getElementById('a-users').innerText = db.users.length;
+                document.getElementById('a-paid').innerText = `₱${db.totalPaid.toFixed(2)}`;
+                document.getElementById('a-pending').innerText = `₱${pending.toFixed(2)}`;
+            }
+        }
+
+        function startTimers() {
+            setInterval(() => {
+                if(!activeUser) return;
+                updateCD('daily', activeUser.timers.daily);
+                updateCD('bonus', activeUser.timers.bonus);
+                updateCD('ads', activeUser.timers.ads);
+                updateCD('game', activeUser.timers.game);
+            }, 1000);
+        }
+
+        function updateCD(id, target) {
+            const el = document.getElementById('cd-' + id);
+            const btn = document.getElementById('btn-' + id);
+            const diff = target - Date.now();
+            if(diff > 0) {
+                btn.disabled = true;
+                const h = Math.floor(diff/3600000);
+                const m = Math.floor((diff%3600000)/60000);
+                const s = Math.floor((diff%60000)/1000);
+                el.innerText = `${h}h ${m}m ${s}s`;
+            } else { btn.disabled = false; el.innerText = "Ready!"; }
+        }
+
+        function logout() { location.reload(); }
+        function copyRef() {
+            navigator.clipboard.writeText(document.getElementById('ref-link').innerText);
+            alert("Copied!");
+        }
+
+        updateStats();
+    </script>
+</body>
+</html>
